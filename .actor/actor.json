@@ -1,0 +1,18 @@
+{
+    "actorSpecification": 1,
+    "name": "company-careers-job-finder",
+    "title": "Company Careers Job Finder",
+    "description": "Give it company websites. It finds each company's job board (Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, Breezy HR) and returns every open job, one row per job, read from the board's official public feed. Companies it cannot read are listed free, with the reason.",
+    "version": "0.1",
+    "buildTag": "latest",
+    "defaultMemoryMbytes": 1024,
+    "minMemoryMbytes": 512,
+    "maxMemoryMbytes": 4096,
+    "dockerfile": "../Dockerfile",
+    "readme": "../README.md",
+    "input": "./input_schema.json",
+    "output": "./output_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    }
+}

@@ -1,0 +1,304 @@
+{
+    "actorSpecification": 1,
+    "fields": {
+        "type": "object",
+        "properties": {
+            "input": {
+                "type": "string",
+                "description": "The company website or job-board link exactly as you entered it."
+            },
+            "status": {
+                "type": "string",
+                "description": "open-job for a job row (the only paid row). One free row per company otherwise: no-open-jobs, no-matching-jobs, no-new-jobs, board-not-found, unsupported-board, robots-disallowed, blocked, unreachable, not-a-web-address or error."
+            },
+            "companyName": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Company name from the job board, or from the website's own title."
+            },
+            "companyWebsite": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "The company website that was read, after redirects. Empty when you gave a board link."
+            },
+            "board": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "The job-board software: Greenhouse, Lever, Ashby, Workable, Recruitee, Personio or Breezy HR. On a free row it can also name software this tool does not read (Workday, iCIMS ...)."
+            },
+            "boardUrl": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "The company's public job board."
+            },
+            "jobKey": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Board, company and job id in one stable key. The same job has the same key in every run."
+            },
+            "jobId": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "The job's id on its board."
+            },
+            "title": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Job title."
+            },
+            "department": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Department, as the company names it."
+            },
+            "team": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Team or job family, when the board has one."
+            },
+            "location": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Main location, as written on the board."
+            },
+            "locations": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "description": "Every location the job lists."
+            },
+            "country": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Country, when the board gives it."
+            },
+            "workplaceType": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "remote, hybrid or on-site, when the board says so."
+            },
+            "remote": {
+                "type": [
+                    "boolean",
+                    "null"
+                ],
+                "description": "True when the board marks the job as remote."
+            },
+            "employmentType": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Full-time, part-time, contract ... as the board gives it."
+            },
+            "salary": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Pay range, only when the board publishes one (never guessed from the text)."
+            },
+            "postedAt": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "When the job was first published: ISO 8601 in UTC, or a date."
+            },
+            "updatedAt": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "When the board last changed the job, when it says."
+            },
+            "jobUrl": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "The job's page."
+            },
+            "applyUrl": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Where candidates apply."
+            },
+            "description": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "The job description as plain text (up to 30,000 characters). Empty when descriptions are off; Breezy HR's feed has none."
+            },
+            "note": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Why a company could not be read, or anything else worth knowing about the row."
+            }
+        },
+        "required": [
+            "input",
+            "status",
+            "companyName",
+            "companyWebsite",
+            "board",
+            "boardUrl",
+            "jobKey",
+            "jobId",
+            "title",
+            "department",
+            "team",
+            "location",
+            "locations",
+            "country",
+            "workplaceType",
+            "remote",
+            "employmentType",
+            "salary",
+            "postedAt",
+            "updatedAt",
+            "jobUrl",
+            "applyUrl",
+            "description",
+            "note"
+        ]
+    },
+    "views": {
+        "jobs": {
+            "title": "Jobs",
+            "description": "One row per open job.",
+            "transformation": {
+                "fields": [
+                    "companyName",
+                    "title",
+                    "location",
+                    "workplaceType",
+                    "department",
+                    "employmentType",
+                    "salary",
+                    "postedAt",
+                    "jobUrl",
+                    "board"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "companyName": {
+                        "label": "Company name",
+                        "format": "text"
+                    },
+                    "title": {
+                        "label": "Job title",
+                        "format": "text"
+                    },
+                    "location": {
+                        "label": "Location",
+                        "format": "text"
+                    },
+                    "workplaceType": {
+                        "label": "Workplace",
+                        "format": "text"
+                    },
+                    "department": {
+                        "label": "Department",
+                        "format": "text"
+                    },
+                    "employmentType": {
+                        "label": "Type",
+                        "format": "text"
+                    },
+                    "salary": {
+                        "label": "Pay",
+                        "format": "text"
+                    },
+                    "postedAt": {
+                        "label": "Posted",
+                        "format": "text"
+                    },
+                    "jobUrl": {
+                        "label": "Job page",
+                        "format": "link"
+                    },
+                    "board": {
+                        "label": "Board",
+                        "format": "text"
+                    }
+                }
+            }
+        },
+        "companies": {
+            "title": "Companies not read",
+            "description": "The free rows: companies with no open jobs, no board found, or a board this tool could not read, and why.",
+            "transformation": {
+                "fields": [
+                    "input",
+                    "status",
+                    "companyName",
+                    "board",
+                    "boardUrl",
+                    "note"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "input": {
+                        "label": "Company",
+                        "format": "text"
+                    },
+                    "status": {
+                        "label": "Result",
+                        "format": "text"
+                    },
+                    "companyName": {
+                        "label": "Company name",
+                        "format": "text"
+                    },
+                    "board": {
+                        "label": "Board",
+                        "format": "text"
+                    },
+                    "boardUrl": {
+                        "label": "Board page",
+                        "format": "link"
+                    },
+                    "note": {
+                        "label": "Note",
+                        "format": "text"
+                    }
+                }
+            }
+        }
+    }
+}

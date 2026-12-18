@@ -1,0 +1,95 @@
+{
+    "title": "Company Careers Job Finder input",
+    "description": "Paste company websites or job-board links. Everything else has sensible defaults.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "companies": {
+            "title": "Companies",
+            "type": "array",
+            "editor": "stringList",
+            "description": "One per line: a company website (example.com), its careers page, or its job-board link (boards.greenhouse.io/name, jobs.lever.co/name, jobs.ashbyhq.com/name ...). Repeats are read once.",
+            "prefill": [
+                "huggingface.co",
+                "jobs.lever.co/rover",
+                "jobs.ashbyhq.com/linear"
+            ],
+            "items": {
+                "type": "string"
+            }
+        },
+        "titleKeywords": {
+            "title": "Job title contains",
+            "type": "array",
+            "editor": "stringList",
+            "description": "Keep only jobs whose title contains one of these words (engineer, sales, marketing ...). Leave empty for every job. You pay only for jobs kept.",
+            "items": {
+                "type": "string"
+            }
+        },
+        "locationKeywords": {
+            "title": "Location contains",
+            "type": "array",
+            "editor": "stringList",
+            "description": "Keep only jobs whose location contains one of these words (Berlin, Germany, remote ...). Leave empty for every location.",
+            "items": {
+                "type": "string"
+            }
+        },
+        "postedWithinDays": {
+            "title": "Posted in the last",
+            "type": "integer",
+            "unit": "days",
+            "minimum": 0,
+            "maximum": 3650,
+            "default": 0,
+            "description": "Keep only jobs first published in this many days. 0 keeps every job. Jobs whose board gives no date are left out when this is set."
+        },
+        "onlyNewJobs": {
+            "title": "Only jobs not delivered before",
+            "type": "boolean",
+            "default": false,
+            "description": "Return only jobs that earlier runs with the same watchlist name did not deliver. Made for scheduled runs. The first run returns every job and remembers it. The memory lives in a key-value store named careers-job-finder-memory in your own account."
+        },
+        "watchlistName": {
+            "title": "Watchlist name",
+            "type": "string",
+            "editor": "textfield",
+            "default": "default",
+            "description": "Keeps the memory of separate lists apart. Letters, numbers and dashes."
+        },
+        "includeDescriptions": {
+            "title": "Job descriptions",
+            "type": "boolean",
+            "default": true,
+            "description": "Add each job's full description as plain text."
+        },
+        "maxJobsPerCompany": {
+            "title": "Jobs per company, at most",
+            "type": "integer",
+            "unit": "jobs",
+            "minimum": 1,
+            "maximum": 10000,
+            "default": 1000,
+            "description": "The newest jobs first. Caps the cost of a company with a very large board."
+        },
+        "respectRobotsTxt": {
+            "title": "Follow robots.txt",
+            "type": "boolean",
+            "default": true,
+            "sectionCaption": "Advanced",
+            "description": "Skip websites and feeds whose robots.txt asks automated visitors to stay out. Recommended."
+        },
+        "maxConcurrency": {
+            "title": "Companies read at the same time",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "description": "Each company is read one request at a time, with a polite pause between requests to the same server."
+        }
+    },
+    "required": [
+        "companies"
+    ]
+}

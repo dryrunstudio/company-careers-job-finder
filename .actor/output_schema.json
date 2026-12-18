@@ -1,0 +1,13 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output of Company Careers Job Finder",
+    "description": "One row per open job in the run's default dataset, plus one free row for each company that had no jobs or could not be read.",
+    "properties": {
+        "results": {
+            "type": "string",
+            "title": "Results",
+            "description": "One row per open job.",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        }
+    }
+}
