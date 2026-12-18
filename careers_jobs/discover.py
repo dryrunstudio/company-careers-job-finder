@@ -90,6 +90,28 @@ _PATH_MARKS = re.compile(r"/(?:careers?|jobs?|positions|roles|listings|join(?:-u
                          r"carrieres?|empleos?|vacatures|werken-bij|work-with-us|hiring|open-positions|openings|"
                          r"opportunities|recruitment|trabaja-con-nosotros|lavora-con-noi|vagas)(?:[/?#._\-]|$)", re.I)
 FALLBACK_PATHS = ("/careers", "/jobs")
+# A site's own menu link to its jobs reads like this. "Apply", a job title or another company's name does not.
+NAV_WORDS = {"careers", "career", "jobs", "join us", "join our team", "join the team", "we're hiring", "we are hiring",
+             "we’re hiring", "open positions", "open roles", "work with us", "work for us", "hiring", "karriere",
+             "stellenangebote", "emplois", "carrières", "carrieres", "vacatures", "werken bij", "lavora con noi"}
+
+
+def nav_board_keys(page_html: str) -> set[str]:
+    """Readable boards a page links to from a menu-style link labelled "Careers", "Jobs", "Join us" and the like."""
+    try:
+        tree = HTMLParser(page_html)
+    except Exception:
+        return set()
+    keys = set()
+    for anchor in tree.css("a[href]"):
+        ref = board_from_url((anchor.attributes.get("href") or "").strip())
+        if ref is None or not ref.readable:
+            continue
+        label = " ".join((anchor.text(separator=" ") or "").split()).casefold().rstrip(" →›>»")
+        label = label or (anchor.attributes.get("aria-label") or "").casefold().strip()
+        if label in NAV_WORDS:
+            keys.add(ref.key)
+    return keys
 
 
 @dataclass
@@ -304,6 +326,8 @@ async def find_board(net: Net, raw: str, verify=None) -> Found:
     pages = [home]
     refs = boards_in_html(home.text, home.url)
     opened = {home.url.rstrip("/")}
+    site = registered_domain(host_of(home.url))
+    trusted = nav_board_keys(home.text)          # boards the site's own menu calls "Careers" / "Jobs", or redirects to
 
     async def open_page(link: str) -> Page | None:
         if link.rstrip("/") in opened or len(opened) >= 7:
@@ -320,8 +344,11 @@ async def find_board(net: Net, raw: str, verify=None) -> Found:
         ref = board_from_url(page.url)            # the link redirected straight to a board
         if ref is not None:
             refs.insert(0, ref)
+            if registered_domain(host_of(link)) == site and ref.readable:
+                trusted.add(ref.key)              # the company's own address sends visitors to this board
         pages.append(page)
         refs.extend(boards_in_html(page.text, page.url))
+        trusted.update(nav_board_keys(page.text))
         return page
 
     if not any(ref.readable for ref in refs):
@@ -339,14 +366,19 @@ async def find_board(net: Net, raw: str, verify=None) -> Found:
     readable = [ref for ref in refs if ref.readable]
     texts = [page.text for page in pages]
     if readable:
-        own_slugs = _slugs(found)
-        primary = next((ref for ref in readable if ref.slug.lower() in own_slugs), None)
-        if primary is None and verify is not None:
-            # The pages link to a board, but not one named after the company: its main board may be another one.
-            primary = await _guess(found, texts, verify, vendors=[readable[0].vendor])
-        primary = primary or readable[0]
-        found.board = primary
-        found.others = sorted({ref.key for ref in readable} - {primary.key})
+        primary = await _pick_linked(found, readable, trusted, texts, verify, site)
+        if primary is not None:
+            found.board = primary
+            found.others = sorted({ref.key for ref in readable} - {primary.key})
+            return found
+        distinct = sorted({ref.key for ref in readable})
+        found.status = "board-not-found"
+        if len(distinct) > 1:
+            found.note = (f"The website links to {len(distinct)} job boards of other companies (it lists other "
+                          "companies' jobs), and none of them is shown to be its own.")
+        else:
+            found.note = (f"The website links to the {readable[0].name} board \"{readable[0].slug}\", but nothing shows it "
+                          "is this company's own board, so it was not read.")
         return found
     if verify is not None and (len(pages) > 1 or any(mentions_greenhouse_ids(t) for t in texts)):
         guessed = await _guess(found, texts, verify)
@@ -362,6 +394,33 @@ async def find_board(net: Net, raw: str, verify=None) -> Found:
     found.note = ("No job board found on the website or its careers page. The company may list jobs only on its own "
                   "pages, on a job site, or not at all.")
     return found
+
+
+async def _pick_linked(found: Found, readable: list[BoardRef], trusted: set[str], texts: list[str], verify,
+                       site: str) -> BoardRef | None:
+    """Which of the boards the company's pages link to is the company's own, or None.
+
+    A board named after the company is its own. So is the one board its menu calls "Careers" or "Jobs", or its own
+    careers address redirects to. Any other linked board must pass `verify` (its jobs link to the website, its
+    company name is the website's, or its job titles are on the careers pages). A page linking to several boards
+    lists other companies' jobs: those links prove nothing, and only a board named after the company can win there.
+    """
+    own_slugs = _slugs(found)
+    primary = next((ref for ref in readable if ref.slug.lower() in own_slugs), None)
+    if primary is not None:
+        return primary
+    by_key = {ref.key: ref for ref in readable}
+    menu = [key for key in trusted if key in by_key]
+    if len(menu) == 1:
+        return by_key[menu[0]]
+    if len(by_key) == 1:
+        only = readable[0]
+        if verify is None or await verify(only, texts, site, found.company_name):
+            return only
+        return await _guess(found, texts, verify, vendors=[only.vendor])
+    if verify is None:
+        return None
+    return await _guess(found, texts, verify, aggregator=True)
 
 
 def _slugs(found: Found) -> list[str]:
@@ -382,10 +441,14 @@ def same_company(board_name: str, site_title: str, site_host: str) -> bool:
     return bool(board) and len(board) >= 3 and board in {norm(site_title), norm(_TLD(site_host).domain)}
 
 
-async def _guess(found: Found, texts: list[str], verify, vendors: list[str] | None = None) -> BoardRef | None:
+async def _guess(found: Found, texts: list[str], verify, vendors: list[str] | None = None,
+                 aggregator: bool = False) -> BoardRef | None:
     site_host = host_of(found.website)
     slugs = _slugs(found)
     blob = " ".join(texts).casefold()
+    if aggregator:
+        # The pages list other companies' jobs, so job titles written on them prove nothing about a guessed board.
+        texts, blob = [], ""
     if vendors is None:
         vendors = ["greenhouse", "ashby", "lever"]
         vendors.sort(key=lambda vendor: {"greenhouse": "greenhouse" not in blob and "gh_jid" not in blob,

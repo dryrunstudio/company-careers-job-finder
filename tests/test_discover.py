@@ -177,6 +177,66 @@ def test_same_company_names():
     assert not same_company("", "Example", "example.com")
 
 
+def test_a_jobs_page_listing_other_companies_boards_is_no_evidence():
+    # A real case: a company's /jobs page listed openings at 100+ other companies, each linked to their own board.
+    # Before the fix the first stranger's board was read as this company's.
+    strangers = "".join(f'<a href="https://jobs.ashbyhq.com/{slug}/123">Apply</a>'
+                        for slug in ("otherco", "anotherco", "thirdco", "fourthco"))
+    strangers += '<a href="https://job-boards.greenhouse.io/fifthco/jobs/9">Apply</a>'
+    net = FakeNet({
+        "https://example.com": Page("https://www.example.com/", 200, '<title>Example</title><a href="/jobs">Jobs</a>'),
+        "https://www.example.com/jobs": Page("https://www.example.com/jobs", 200, strangers),
+    })
+    asked = []
+
+    async def verify(ref, texts, site, name):
+        asked.append((ref.key, bool(texts)))
+        return True                       # would accept anything: the strangers' boards must never be offered
+
+    found = run(find_board(net, "example.com", verify))
+    assert found.board is not None and found.board.slug in ("example",)      # only the company's own names
+    assert all(key.split(":")[-1] in ("example",) for key, _ in asked)
+    assert not any(with_texts for _, with_texts in asked)    # titles on an aggregator page prove nothing
+
+    async def refuse(ref, texts, site, name):
+        return False
+
+    found = run(find_board(net, "example.com", refuse))
+    assert found.board is None and found.status == "board-not-found" and "other companies" in found.note
+    assert run(find_board(net, "example.com")).status == "board-not-found"
+
+
+def test_a_lone_link_to_another_companys_board_must_pass_the_checks():
+    # A real case: a home page with one "Apply →" link to another company's board.
+    home = ('<title>Example</title><a href="https://otherco.example">otherco.example</a>'
+            '<a href="https://jobs.ashbyhq.com/OtherCo" aria-label="Apply to OtherCo">Apply →</a>')
+    net = FakeNet({"https://example.com": Page("https://www.example.com/", 200, home)})
+    asked = []
+
+    async def refuse(ref, texts, site, name):
+        asked.append(ref.key)
+        return False
+
+    found = run(find_board(net, "example.com", refuse))
+    assert found.board is None and found.status == "board-not-found" and "OtherCo" in found.note
+    assert asked[0] == "ashby:otherco"
+
+    async def accept_otherco(ref, texts, site, name):
+        return ref.slug == "OtherCo"     # e.g. its jobs link back to the website, or its titles are on the page
+
+    assert run(find_board(net, "example.com", accept_otherco)).board.key == "ashby:otherco"
+
+
+def test_a_menu_careers_link_to_an_oddly_named_board_is_the_companys():
+    net = FakeNet({"https://example.com": Page("https://example.com/", 200,
+                   '<title>Example</title><nav><a href="https://jobs.lever.co/exmpl-hq">Careers</a></nav>')})
+
+    async def refuse(ref, texts, site, name):
+        return False
+
+    assert run(find_board(net, "example.com", refuse)).board.key == "lever:exmpl-hq"
+
+
 def test_a_board_named_after_the_company_beats_a_side_board():
     net = FakeNet({"https://example.com": Page("https://example.com/", 200,
                    '<title>Example</title><a href="https://boards.greenhouse.io/examplecrm">Talent pool</a>')})

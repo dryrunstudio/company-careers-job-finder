@@ -109,6 +109,7 @@ On Apify, only `open-job` rows are charged.
 
 - A careers page that loads its jobs only after a click may not reveal its board. Give the board link directly and it's read straight away.
 - Companies that build their own job pages, with no board behind them, get `board-not-found`.
+- Sites that list other companies' jobs (job boards, investor portfolios, "who's hiring" pages) also get `board-not-found`. A board linked from a website is read only when it is shown to be that company's own, so one company's jobs never come back under another's name.
 - Dates are UTC, exactly as the board gives them. Workable gives a date without a time.
 - Breezy HR's public feed has no job descriptions, so `description` is empty for Breezy jobs.
 
