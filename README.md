@@ -149,3 +149,4 @@ The source is available under the [PolyForm Noncommercial License 1.0.0](LICENSE
 
 - [Company Website Contact Finder](https://github.com/dryrunstudio/company-website-contact-finder): the public email, phone number and social profiles for each website on a list. [Hosted on Apify](https://apify.com/dryrunstudio/company-website-contact-finder).
 - [Document to Text (OCR)](https://github.com/dryrunstudio/document-to-text-ocr): text and Markdown from PDFs, scans, Office files and images. [Hosted on Apify](https://apify.com/dryrunstudio/document-to-text-ocr).
+- [Startup hiring signals](https://github.com/dryrunstudio/startup-hiring-signals): a free weekly sample of the jobs US startups posted, built with this tool.
